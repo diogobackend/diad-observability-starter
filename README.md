@@ -1,5 +1,7 @@
 # DIAD Observability Starter
 
+Documentação/repositório principal → https://github.com/diogobackend/diad-simulation-platform
+
 Biblioteca de observabilidade compartilhada da plataforma
 **Dia D Simulation Platform (DIAD)**, responsável por centralizar
 e padronizar a instrumentação dos microsserviços.
