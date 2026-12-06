@@ -65,6 +65,15 @@ dependencies {
 
     compileOnly("io.github.openfeign:feign-core")
     testImplementation("io.github.openfeign:feign-core")
+
+    compileOnly("org.springframework:spring-webflux")
+    compileOnly("io.projectreactor:reactor-core")
+
+    testImplementation("org.springframework:spring-webflux")
+    testImplementation("io.projectreactor:reactor-test")
+
+    compileOnly("org.springframework.boot:spring-boot-webclient")
+    testImplementation("org.springframework.boot:spring-boot-webclient")
 }
 
 jacoco {
