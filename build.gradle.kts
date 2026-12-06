@@ -25,6 +25,7 @@ repositories {
 dependencyManagement {
     imports {
         mavenBom("org.springframework.boot:spring-boot-dependencies:4.0.8")
+        mavenBom("org.springframework.cloud:spring-cloud-dependencies:2025.1.2")
     }
 }
 
@@ -61,6 +62,9 @@ dependencies {
 
     compileOnly("org.springframework.boot:spring-boot-restclient")
     testImplementation("org.springframework.boot:spring-boot-restclient")
+
+    compileOnly("io.github.openfeign:feign-core")
+    testImplementation("io.github.openfeign:feign-core")
 }
 
 jacoco {

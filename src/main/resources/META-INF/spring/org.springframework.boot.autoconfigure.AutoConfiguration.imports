@@ -1,2 +1,3 @@
 com.diadsimulation.observability.configuration.ObservabilityAutoConfiguration
 com.diadsimulation.observability.configuration.CorrelationIdClientConfiguration
+com.diadsimulation.observability.configuration.CorrelationIdFeignConfiguration
