@@ -58,6 +58,9 @@ dependencies {
     testImplementation("org.springframework:spring-web")
     testImplementation("jakarta.servlet:jakarta.servlet-api")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+
+    compileOnly("org.springframework.boot:spring-boot-restclient")
+    testImplementation("org.springframework.boot:spring-boot-restclient")
 }
 
 jacoco {
