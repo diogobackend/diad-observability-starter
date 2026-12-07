@@ -1,2 +1,5 @@
 org.springframework.boot.EnvironmentPostProcessor=\
 com.diadsimulation.observability.logging.LoggingEnvironmentPostProcessor
+
+org.springframework.boot.logging.structured.StructuredLoggingJsonMembersCustomizer=\
+com.diadsimulation.observability.logging.SensitiveDataLoggingCustomizer
