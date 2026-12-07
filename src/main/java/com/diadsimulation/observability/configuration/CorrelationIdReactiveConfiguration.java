@@ -12,6 +12,8 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplicat
 import org.springframework.boot.webclient.WebClientCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
 import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.server.WebFilter;
 
@@ -31,8 +33,12 @@ public class CorrelationIdReactiveConfiguration {
     )
     static class ReactiveServerConfiguration {
 
+        private static final int CORRELATION_FILTER_ORDER =
+                Ordered.HIGHEST_PRECEDENCE + 10;
+
         @Bean
         @ConditionalOnMissingBean
+        @Order(CORRELATION_FILTER_ORDER)
         public CorrelationIdWebFilter correlationIdWebFilter(
                 CorrelationIdGenerator generator,
                 ObservabilityProperties properties
