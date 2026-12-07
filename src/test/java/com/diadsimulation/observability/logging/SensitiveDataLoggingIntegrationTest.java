@@ -22,6 +22,7 @@ class SensitiveDataLoggingIntegrationTest {
     private static final String PASSWORD_VALUE = "sensitive-password-123";
     private static final String TOKEN_VALUE = "sensitive-token-456";
     private static final String USERNAME_VALUE = "candidate";
+    private static final String CPF_VALUE = "123.456.789-00";
     private static final String LOG_MESSAGE = "Sensitive data logging test";
     private static final String MASKING_DISABLED = "diad.observability.masking.enabled=false";
 
@@ -65,6 +66,62 @@ class SensitiveDataLoggingIntegrationTest {
                     .contains(jsonField(TOKEN_FIELD, TOKEN_VALUE))
                     .contains(jsonField(USERNAME_FIELD, USERNAME_VALUE));
         }
+    }
+
+    @Test
+    void shouldMaskSensitiveDataInLogMessages(CapturedOutput output) {
+        try (var context = new SpringApplicationBuilder(TestConfiguration.class)
+                .web(WebApplicationType.NONE)
+                .run()) {
+
+            logSensitiveMessage();
+
+            assertThat(output.getOut())
+                    .contains("CPF: " + MASKED_VALUE)
+                    .contains("password=" + MASKED_VALUE)
+                    .contains("Bearer " + MASKED_VALUE)
+                    .doesNotContain(CPF_VALUE)
+                    .doesNotContain(PASSWORD_VALUE)
+                    .doesNotContain(TOKEN_VALUE);
+        }
+    }
+
+    @Test
+    void shouldPreserveLogMessagesWhenMaskingIsDisabled(CapturedOutput output) {
+        try (var context = new SpringApplicationBuilder(TestConfiguration.class)
+                .web(WebApplicationType.NONE)
+                .properties(MASKING_DISABLED)
+                .run()) {
+
+            logSensitiveMessage();
+
+            assertThat(output.getOut())
+                    .contains("CPF: " + CPF_VALUE)
+                    .contains("password=" + PASSWORD_VALUE)
+                    .contains("Bearer " + TOKEN_VALUE);
+        }
+    }
+
+    @Test
+    void shouldPreserveNonSensitiveLogMessages(CapturedOutput output) {
+        try (var context = new SpringApplicationBuilder(TestConfiguration.class)
+                .web(WebApplicationType.NONE)
+                .run()) {
+
+            LoggerFactory.getLogger(getClass()).info(LOG_MESSAGE);
+
+            assertThat(output.getOut())
+                    .contains(jsonField("message", LOG_MESSAGE));
+        }
+    }
+
+    private void logSensitiveMessage() {
+        LoggerFactory.getLogger(getClass()).info(
+                "CPF: {} password={} Bearer {}",
+                CPF_VALUE,
+                PASSWORD_VALUE,
+                TOKEN_VALUE
+        );
     }
 
     private void populateLoggingContext() {
