@@ -79,6 +79,7 @@ dependencies {
     testImplementation("org.springframework.boot:spring-boot-reactor")
 
     implementation("io.micrometer:context-propagation")
+    implementation("org.springframework.boot:spring-boot-starter-aspectj")
 }
 
 jacoco {
