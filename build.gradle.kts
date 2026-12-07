@@ -74,6 +74,11 @@ dependencies {
 
     compileOnly("org.springframework.boot:spring-boot-webclient")
     testImplementation("org.springframework.boot:spring-boot-webclient")
+
+    compileOnly("org.springframework.boot:spring-boot-reactor")
+    testImplementation("org.springframework.boot:spring-boot-reactor")
+
+    implementation("io.micrometer:context-propagation")
 }
 
 jacoco {

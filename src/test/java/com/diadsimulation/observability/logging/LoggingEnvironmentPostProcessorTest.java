@@ -16,6 +16,10 @@ class LoggingEnvironmentPostProcessorTest {
     private static final String OBSERVABILITY_ENABLED = "diad.observability.enabled";
     private static final String LOGGING_ENABLED = "diad.observability.logging.enabled";
     private static final String STRUCTURED_ENABLED = "diad.observability.logging.structured";
+    private static final String CORRELATION_ENABLED = "diad.observability.correlation.enabled";
+    private static final String CONTEXT_PROPAGATION = "spring.reactor.context-propagation";
+    private static final String AUTO_PROPAGATION = "auto";
+    private static final String LIMITED_PROPAGATION = "limited";
     private static final String DISABLED = "false";
 
     private final LoggingEnvironmentPostProcessor processor =
@@ -34,12 +38,21 @@ class LoggingEnvironmentPostProcessorTest {
     }
 
     @Test
-    void shouldNotConfigureLoggingWhenObservabilityIsDisabled() {
+    void shouldEnableContextPropagationByDefault() {
+        processor.postProcessEnvironment(environment, application);
+
+        assertThat(environment.getProperty(CONTEXT_PROPAGATION))
+                .isEqualTo(AUTO_PROPAGATION);
+    }
+
+    @Test
+    void shouldNotConfigureObservabilityWhenDisabled() {
         environment.setProperty(OBSERVABILITY_ENABLED, DISABLED);
 
         processor.postProcessEnvironment(environment, application);
 
         assertThat(environment.getProperty(CONSOLE_FORMAT)).isNull();
+        assertThat(environment.getProperty(CONTEXT_PROPAGATION)).isNull();
     }
 
     @Test
@@ -49,6 +62,9 @@ class LoggingEnvironmentPostProcessorTest {
         processor.postProcessEnvironment(environment, application);
 
         assertThat(environment.getProperty(CONSOLE_FORMAT)).isNull();
+
+        assertThat(environment.getProperty(CONTEXT_PROPAGATION))
+                .isEqualTo(AUTO_PROPAGATION);
     }
 
     @Test
@@ -58,6 +74,21 @@ class LoggingEnvironmentPostProcessorTest {
         processor.postProcessEnvironment(environment, application);
 
         assertThat(environment.getProperty(CONSOLE_FORMAT)).isNull();
+
+        assertThat(environment.getProperty(CONTEXT_PROPAGATION))
+                .isEqualTo(AUTO_PROPAGATION);
+    }
+
+    @Test
+    void shouldNotConfigurePropagationWhenCorrelationIsDisabled() {
+        environment.setProperty(CORRELATION_ENABLED, DISABLED);
+
+        processor.postProcessEnvironment(environment, application);
+
+        assertThat(environment.getProperty(CONTEXT_PROPAGATION)).isNull();
+
+        assertThat(environment.getProperty(CONSOLE_FORMAT))
+                .isEqualTo(LOGSTASH_FORMAT);
     }
 
     @Test
@@ -68,6 +99,30 @@ class LoggingEnvironmentPostProcessorTest {
 
         assertThat(environment.getProperty(CONSOLE_FORMAT))
                 .isEqualTo(ECS_FORMAT);
+    }
+
+    @Test
+    void shouldPreserveExistingContextPropagation() {
+        environment.setProperty(CONTEXT_PROPAGATION, LIMITED_PROPAGATION);
+
+        processor.postProcessEnvironment(environment, application);
+
+        assertThat(environment.getProperty(CONTEXT_PROPAGATION))
+                .isEqualTo(LIMITED_PROPAGATION);
+    }
+
+    @Test
+    void shouldNotAddPropertySourceWhenAllFeaturesAreDisabled() {
+        environment.setProperty(LOGGING_ENABLED, DISABLED);
+        environment.setProperty(CORRELATION_ENABLED, DISABLED);
+
+        processor.postProcessEnvironment(environment, application);
+
+        assertThat(environment.getProperty(CONSOLE_FORMAT)).isNull();
+        assertThat(environment.getProperty(CONTEXT_PROPAGATION)).isNull();
+
+        assertThat(environment.getPropertySources().contains("diadObservabilityLogging"))
+                .isFalse();
     }
 
     @Test

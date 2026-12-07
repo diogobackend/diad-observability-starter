@@ -6,7 +6,7 @@ import org.springframework.core.Ordered;
 import org.springframework.core.env.ConfigurableEnvironment;
 import org.springframework.core.env.MapPropertySource;
 
-import java.util.Map;
+import java.util.HashMap;
 
 public class LoggingEnvironmentPostProcessor implements EnvironmentPostProcessor, Ordered {
 
@@ -14,31 +14,44 @@ public class LoggingEnvironmentPostProcessor implements EnvironmentPostProcessor
     private static final String OBSERVABILITY_ENABLED = "diad.observability.enabled";
     private static final String LOGGING_ENABLED = "diad.observability.logging.enabled";
     private static final String STRUCTURED_ENABLED = "diad.observability.logging.structured";
+    private static final String CORRELATION_ENABLED = "diad.observability.correlation.enabled";
     private static final String CONSOLE_FORMAT = "logging.structured.format.console";
     private static final String LOGSTASH_FORMAT = "logstash";
+    private static final String CONTEXT_PROPAGATION = "spring.reactor.context-propagation";
+    private static final String AUTO_PROPAGATION = "auto";
 
     @Override
     public void postProcessEnvironment(
             ConfigurableEnvironment environment,
             SpringApplication application
     ) {
-        if (!isEnabled(environment)) {
+        if (!isEnabled(environment, OBSERVABILITY_ENABLED)) {
             return;
         }
 
-        var properties = Map.<String, Object>of(
-                CONSOLE_FORMAT, LOGSTASH_FORMAT
-        );
+        var properties = new HashMap<String, Object>();
 
-        environment.getPropertySources().addLast(
-                new MapPropertySource(PROPERTY_SOURCE_NAME, properties)
-        );
+        if (isEnabled(environment, LOGGING_ENABLED)
+                && isEnabled(environment, STRUCTURED_ENABLED)) {
+            properties.put(CONSOLE_FORMAT, LOGSTASH_FORMAT);
+        }
+
+        if (isEnabled(environment, CORRELATION_ENABLED)) {
+            properties.put(CONTEXT_PROPAGATION, AUTO_PROPAGATION);
+        }
+
+        if (!properties.isEmpty()) {
+            environment.getPropertySources().addLast(
+                    new MapPropertySource(PROPERTY_SOURCE_NAME, properties)
+            );
+        }
     }
 
-    private boolean isEnabled(ConfigurableEnvironment environment) {
-        return environment.getProperty(OBSERVABILITY_ENABLED, Boolean.class, true)
-                && environment.getProperty(LOGGING_ENABLED, Boolean.class, true)
-                && environment.getProperty(STRUCTURED_ENABLED, Boolean.class, true);
+    private boolean isEnabled(
+            ConfigurableEnvironment environment,
+            String property
+    ) {
+        return environment.getProperty(property, Boolean.class, true);
     }
 
     @Override
