@@ -13,7 +13,8 @@ public final class SensitiveMessageMasker {
             Pattern.compile("(?<!\\d)\\d{3}\\.?\\d{3}\\.?\\d{3}-?\\d{2}(?!\\d)");
 
     private static final Pattern PASSWORD_PATTERN =
-            Pattern.compile("(?i)(\\b(?:password|senha)\\s*[:=]\\s*)(\"[^\"]*\"|'[^']*'|[^\\s,;]+)");
+            Pattern.compile("(?i)(\\b(?:password|senha)\\s*[:=]\\s*)"
+                    + "(\"[^\"]*\"|'[^']*'|\\[REDACTED\\]|[^\\s,;]+)");
 
     public String mask(String message) {
         if (message == null || message.isBlank()) {

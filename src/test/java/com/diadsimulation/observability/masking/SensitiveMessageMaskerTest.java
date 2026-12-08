@@ -68,6 +68,30 @@ class SensitiveMessageMaskerTest {
         assertThat(masker.mask(message)).isEqualTo(message);
     }
 
+    @Test
+    void shouldPreserveClosingBraceAfterMaskedPassword() {
+        var message = "Params: {password: [REDACTED]}";
+
+        assertThat(masker.mask(message)).isEqualTo(message);
+    }
+
+    @Test
+    void shouldPreserveSuccessfulExecutionMessage() {
+        var message = "Params: {email: null, login: \"diogodev7\", "
+                + "password: [REDACTED]} | Result: AuthenticationTokens "
+                + "{accessToken: [REDACTED], refreshToken: [REDACTED]}";
+
+        assertThat(masker.mask(message)).isEqualTo(message);
+    }
+
+    @Test
+    void shouldPreserveFailedExecutionMessage() {
+        var message = "Params: {email: null, login: \"diogodev7\", "
+                + "password: [REDACTED]} | Exception: BadCredentialsException";
+
+        assertThat(masker.mask(message)).isEqualTo(message);
+    }
+
     private static Stream<String> bearerMessages() {
         return Stream.of(
                 "Bearer abc123",
