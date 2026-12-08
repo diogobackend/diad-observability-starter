@@ -31,6 +31,9 @@ class HttpRequestLoggingReactiveIntegrationTest {
     private static final String REQUEST_FAILED = "HTTP request failed";
     private static final String ERROR_MESSAGE = "Request execution failed";
 
+    private static final String STRUCTURED_ENABLED =
+            "diad.observability.logging.structured=true";
+
     private final CorrelationIdWebFilter correlationFilter =
             new CorrelationIdWebFilter(new CorrelationIdGenerator(), CORRELATION_HEADER);
 
@@ -46,6 +49,7 @@ class HttpRequestLoggingReactiveIntegrationTest {
     void shouldGenerateStructuredHttpRequestLog(CapturedOutput output) {
         try (var context = new SpringApplicationBuilder(TestConfiguration.class)
                 .web(WebApplicationType.NONE)
+                .properties(STRUCTURED_ENABLED)
                 .run()) {
 
             var exchange = createExchange();
@@ -72,6 +76,7 @@ class HttpRequestLoggingReactiveIntegrationTest {
     void shouldGenerateStructuredErrorLog(CapturedOutput output) {
         try (var context = new SpringApplicationBuilder(TestConfiguration.class)
                 .web(WebApplicationType.NONE)
+                .properties(STRUCTURED_ENABLED)
                 .run()) {
 
             var exchange = createExchange();

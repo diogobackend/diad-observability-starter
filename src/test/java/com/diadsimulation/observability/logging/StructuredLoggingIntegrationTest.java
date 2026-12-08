@@ -21,11 +21,17 @@ class StructuredLoggingIntegrationTest {
     private static final String LOG_MESSAGE = "Structured logging integration test";
     private static final String APPLICATION_NAME = "observability-integration-test";
 
+    private static final String STRUCTURED_ENABLED =
+            "diad.observability.logging.structured=true";
+
     @Test
     void shouldGenerateStructuredLogsWithCorrelationId(CapturedOutput output) {
         try (var context = new SpringApplicationBuilder(TestConfiguration.class)
                 .web(WebApplicationType.NONE)
-                .properties("spring.application.name=" + APPLICATION_NAME)
+                .properties(
+                        "spring.application.name=" + APPLICATION_NAME,
+                        STRUCTURED_ENABLED
+                )
                 .run()) {
 
             assertThat(context.getEnvironment().getProperty(CONSOLE_FORMAT))

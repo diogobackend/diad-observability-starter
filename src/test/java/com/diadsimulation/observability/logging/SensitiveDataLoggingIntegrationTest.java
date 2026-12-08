@@ -24,7 +24,12 @@ class SensitiveDataLoggingIntegrationTest {
     private static final String USERNAME_VALUE = "candidate";
     private static final String CPF_VALUE = "123.456.789-00";
     private static final String LOG_MESSAGE = "Sensitive data logging test";
-    private static final String MASKING_DISABLED = "diad.observability.masking.enabled=false";
+
+    private static final String STRUCTURED_ENABLED =
+            "diad.observability.logging.structured=true";
+
+    private static final String MASKING_DISABLED =
+            "diad.observability.masking.enabled=false";
 
     @AfterEach
     void tearDown() {
@@ -33,8 +38,8 @@ class SensitiveDataLoggingIntegrationTest {
 
     @Test
     void shouldMaskSensitiveFieldsInStructuredLogs(CapturedOutput output) {
-        try (var context = new SpringApplicationBuilder(TestConfiguration.class)
-                .web(WebApplicationType.NONE)
+        try (var context = application()
+                .properties(STRUCTURED_ENABLED)
                 .run()) {
 
             populateLoggingContext();
@@ -51,10 +56,11 @@ class SensitiveDataLoggingIntegrationTest {
     }
 
     @Test
-    void shouldPreserveOriginalValuesWhenMaskingIsDisabled(CapturedOutput output) {
-        try (var context = new SpringApplicationBuilder(TestConfiguration.class)
-                .web(WebApplicationType.NONE)
-                .properties(MASKING_DISABLED)
+    void shouldPreserveOriginalValuesWhenMaskingIsDisabled(
+            CapturedOutput output
+    ) {
+        try (var context = application()
+                .properties(STRUCTURED_ENABLED, MASKING_DISABLED)
                 .run()) {
 
             populateLoggingContext();
@@ -69,43 +75,63 @@ class SensitiveDataLoggingIntegrationTest {
     }
 
     @Test
-    void shouldMaskSensitiveDataInLogMessages(CapturedOutput output) {
-        try (var context = new SpringApplicationBuilder(TestConfiguration.class)
-                .web(WebApplicationType.NONE)
+    void shouldMaskSensitiveDataInStructuredLogMessages(
+            CapturedOutput output
+    ) {
+        try (var context = application()
+                .properties(STRUCTURED_ENABLED)
                 .run()) {
 
             logSensitiveMessage();
 
-            assertThat(output.getOut())
-                    .contains("CPF: " + MASKED_VALUE)
-                    .contains("password=" + MASKED_VALUE)
-                    .contains("Bearer " + MASKED_VALUE)
-                    .doesNotContain(CPF_VALUE)
-                    .doesNotContain(PASSWORD_VALUE)
-                    .doesNotContain(TOKEN_VALUE);
+            assertMaskedMessage(output);
         }
     }
 
     @Test
-    void shouldPreserveLogMessagesWhenMaskingIsDisabled(CapturedOutput output) {
-        try (var context = new SpringApplicationBuilder(TestConfiguration.class)
-                .web(WebApplicationType.NONE)
+    void shouldMaskSensitiveDataInTextLogMessages(CapturedOutput output) {
+        try (var context = application().run()) {
+
+            logSensitiveMessage();
+
+            assertMaskedMessage(output);
+        }
+    }
+
+    @Test
+    void shouldPreserveStructuredLogMessagesWhenMaskingIsDisabled(
+            CapturedOutput output
+    ) {
+        try (var context = application()
+                .properties(STRUCTURED_ENABLED, MASKING_DISABLED)
+                .run()) {
+
+            logSensitiveMessage();
+
+            assertOriginalMessage(output);
+        }
+    }
+
+    @Test
+    void shouldPreserveTextLogMessagesWhenMaskingIsDisabled(
+            CapturedOutput output
+    ) {
+        try (var context = application()
                 .properties(MASKING_DISABLED)
                 .run()) {
 
             logSensitiveMessage();
 
-            assertThat(output.getOut())
-                    .contains("CPF: " + CPF_VALUE)
-                    .contains("password=" + PASSWORD_VALUE)
-                    .contains("Bearer " + TOKEN_VALUE);
+            assertOriginalMessage(output);
         }
     }
 
     @Test
-    void shouldPreserveNonSensitiveLogMessages(CapturedOutput output) {
-        try (var context = new SpringApplicationBuilder(TestConfiguration.class)
-                .web(WebApplicationType.NONE)
+    void shouldPreserveNonSensitiveStructuredLogMessages(
+            CapturedOutput output
+    ) {
+        try (var context = application()
+                .properties(STRUCTURED_ENABLED)
                 .run()) {
 
             LoggerFactory.getLogger(getClass()).info(LOG_MESSAGE);
@@ -113,6 +139,40 @@ class SensitiveDataLoggingIntegrationTest {
             assertThat(output.getOut())
                     .contains(jsonField("message", LOG_MESSAGE));
         }
+    }
+
+    @Test
+    void shouldPreserveNonSensitiveTextLogMessages(CapturedOutput output) {
+        try (var context = application().run()) {
+
+            LoggerFactory.getLogger(getClass()).info(LOG_MESSAGE);
+
+            assertThat(output.getOut())
+                    .contains(LOG_MESSAGE)
+                    .doesNotContain(jsonField("message", LOG_MESSAGE));
+        }
+    }
+
+    private SpringApplicationBuilder application() {
+        return new SpringApplicationBuilder(TestConfiguration.class)
+                .web(WebApplicationType.NONE);
+    }
+
+    private void assertMaskedMessage(CapturedOutput output) {
+        assertThat(output.getOut())
+                .contains("CPF: " + MASKED_VALUE)
+                .contains("password=" + MASKED_VALUE)
+                .contains("Bearer " + MASKED_VALUE)
+                .doesNotContain(CPF_VALUE)
+                .doesNotContain(PASSWORD_VALUE)
+                .doesNotContain(TOKEN_VALUE);
+    }
+
+    private void assertOriginalMessage(CapturedOutput output) {
+        assertThat(output.getOut())
+                .contains("CPF: " + CPF_VALUE)
+                .contains("password=" + PASSWORD_VALUE)
+                .contains("Bearer " + TOKEN_VALUE);
     }
 
     private void logSensitiveMessage() {

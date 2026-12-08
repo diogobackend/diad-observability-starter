@@ -26,6 +26,9 @@ class HttpRequestLoggingIntegrationTest {
     private static final String REQUEST_COMPLETED = "HTTP request completed";
     private static final int RESPONSE_STATUS = 200;
 
+    private static final String STRUCTURED_ENABLED =
+            "diad.observability.logging.structured=true";
+
     private final CorrelationIdFilter correlationFilter =
             new CorrelationIdFilter(new CorrelationIdGenerator(), CORRELATION_HEADER);
 
@@ -41,6 +44,7 @@ class HttpRequestLoggingIntegrationTest {
     void shouldGenerateStructuredHttpRequestLog(CapturedOutput output) throws Exception {
         try (var context = new SpringApplicationBuilder(TestConfiguration.class)
                 .web(WebApplicationType.NONE)
+                .properties(STRUCTURED_ENABLED)
                 .run()) {
 
             var request = new MockHttpServletRequest(REQUEST_METHOD, REQUEST_PATH);

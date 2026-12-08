@@ -5,8 +5,7 @@ import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
 import org.aspectj.lang.reflect.MethodSignature;
 import org.slf4j.LoggerFactory;
-
-import java.time.OffsetDateTime;
+import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.StringJoiner;
 import java.util.concurrent.TimeUnit;
@@ -18,7 +17,7 @@ import static com.diadsimulation.observability.constants.LoggingConstants.TRACE_
 public class LogExecutionAspect {
 
     private static final DateTimeFormatter TIMESTAMP_FORMAT =
-            DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss.SSS XXX");
+            DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss.SSS");
 
     private final ExecutionDataFormatter formatter =
             new ExecutionDataFormatter();
@@ -37,20 +36,13 @@ public class LogExecutionAspect {
         var params = formatParameters(signature, joinPoint.getArgs());
         var startTime = System.nanoTime();
 
+        Object result;
+
         try {
-            var result = joinPoint.proceed();
-
-            logger.info(
-                    "{} | Params: {{{}}} | Result: {{{}}}",
-                    formatExecution("INFO", operation, startTime),
-                    params,
-                    formatter.format("result", result)
-            );
-
-            return result;
+            result = joinPoint.proceed();
         } catch (Throwable exception) {
             logger.error(
-                    "{} | Params: {{{}}} | Exception: {}",
+                    "{} | Params: {} | Exception: {}",
                     formatExecution("ERROR", operation, startTime),
                     params,
                     exception.getClass().getSimpleName()
@@ -58,6 +50,17 @@ public class LogExecutionAspect {
 
             throw exception;
         }
+
+        var execution = formatExecution("INFO", operation, startTime);
+
+        logger.info(
+                "{} | Params: {} | Result: {}",
+                execution,
+                params,
+                formatter.format("result", result)
+        );
+
+        return result;
     }
 
     private String formatExecution(
@@ -65,15 +68,16 @@ public class LogExecutionAspect {
             String operation,
             long startTime
     ) {
-        var timestamp = OffsetDateTime.now().format(TIMESTAMP_FORMAT);
         var duration = TimeUnit.NANOSECONDS.toMillis(
                 System.nanoTime() - startTime
         );
 
+        var timestamp = LocalDateTime.now().format(TIMESTAMP_FORMAT);
+
         return "[%s] [%s] [traceId=%s | spanId=%s] %s | Duration: %dms"
                 .formatted(
-                        timestamp,
                         level,
+                        timestamp,
                         LoggingContext.get(TRACE_ID),
                         LoggingContext.get(SPAN_ID),
                         operation,
@@ -86,7 +90,7 @@ public class LogExecutionAspect {
             Object[] arguments
     ) {
         var names = signature.getParameterNames();
-        var parameters = new StringJoiner(", ");
+        var parameters = new StringJoiner(", ", "{", "}");
 
         for (int index = 0; index < arguments.length; index++) {
             if (names == null || index >= names.length) {
@@ -94,8 +98,10 @@ public class LogExecutionAspect {
                 continue;
             }
 
+            var name = names[index];
+
             parameters.add(
-                    formatter.format(names[index], arguments[index])
+                    name + ": " + formatter.format(name, arguments[index])
             );
         }
 

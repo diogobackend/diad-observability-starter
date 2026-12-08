@@ -15,8 +15,13 @@ public class LoggingEnvironmentPostProcessor implements EnvironmentPostProcessor
     private static final String LOGGING_ENABLED = "diad.observability.logging.enabled";
     private static final String STRUCTURED_ENABLED = "diad.observability.logging.structured";
     private static final String CORRELATION_ENABLED = "diad.observability.correlation.enabled";
+    private static final String MASKING_ENABLED = "diad.observability.masking.enabled";
     private static final String CONSOLE_FORMAT = "logging.structured.format.console";
+    private static final String CONSOLE_PATTERN = "logging.pattern.console";
+    private static final String LOGGING_CONFIG = "logging.config";
+    private static final String LOGBACK_CONFIG = "classpath:diad-logback.xml";
     private static final String LOGSTASH_FORMAT = "logstash";
+    private static final String MESSAGE_PATTERN = "%msg%n";
     private static final String CONTEXT_PROPAGATION = "spring.reactor.context-propagation";
     private static final String AUTO_PROPAGATION = "auto";
 
@@ -31,9 +36,14 @@ public class LoggingEnvironmentPostProcessor implements EnvironmentPostProcessor
 
         var properties = new HashMap<String, Object>();
 
-        if (isEnabled(environment, LOGGING_ENABLED)
-                && isEnabled(environment, STRUCTURED_ENABLED)) {
-            properties.put(CONSOLE_FORMAT, LOGSTASH_FORMAT);
+        if (isEnabled(environment, LOGGING_ENABLED)) {
+            if (environment.getProperty(STRUCTURED_ENABLED, Boolean.class, false)) {
+                properties.put(CONSOLE_FORMAT, LOGSTASH_FORMAT);
+            } else if (isEnabled(environment, MASKING_ENABLED)) {
+                properties.put(LOGGING_CONFIG, LOGBACK_CONFIG);
+            } else {
+                properties.put(CONSOLE_PATTERN, MESSAGE_PATTERN);
+            }
         }
 
         if (isEnabled(environment, CORRELATION_ENABLED)) {
@@ -59,3 +69,4 @@ public class LoggingEnvironmentPostProcessor implements EnvironmentPostProcessor
         return Ordered.LOWEST_PRECEDENCE;
     }
 }
+

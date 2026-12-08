@@ -54,10 +54,10 @@ class ExecutionDataFormatterTest {
         );
 
         assertThat(formatter.format("request", request))
-                .contains("LoginRequest(")
-                .contains("email=\"joao@email.com\"")
-                .contains("login=null")
-                .contains("password=[REDACTED]")
+                .contains("LoginRequest {")
+                .contains("email: \"joao@email.com\"")
+                .contains("login: null")
+                .contains("password: [REDACTED]")
                 .doesNotContain("123456");
     }
 
@@ -69,9 +69,9 @@ class ExecutionDataFormatterTest {
         );
 
         assertThat(formatter.format("result", tokens))
-                .contains("AuthenticationTokens(")
-                .contains("accessToken=[REDACTED]")
-                .contains("refreshToken=[REDACTED]")
+                .contains("AuthenticationTokens {")
+                .contains("accessToken: [REDACTED]")
+                .contains("refreshToken: [REDACTED]")
                 .doesNotContain("access-token-value")
                 .doesNotContain("refresh-token-value");
     }
@@ -81,6 +81,24 @@ class ExecutionDataFormatterTest {
         assertThat(formatter.format("value", "Bearer abc123"))
                 .contains("[REDACTED]")
                 .doesNotContain("abc123");
+    }
+
+    @Test
+    void shouldEscapeLineBreaks() {
+        assertThat(formatter.format("value", "first\r\nsecond"))
+                .isEqualTo("\"first\\r\\nsecond\"");
+    }
+
+    @Test
+    void shouldEscapeDoubleQuotes() {
+        assertThat(formatter.format("value", "hello \"world\""))
+                .isEqualTo("\"hello \\\"world\\\"\"");
+    }
+
+    @Test
+    void shouldEscapeBackslashes() {
+        assertThat(formatter.format("value", "folder\\file"))
+                .isEqualTo("\"folder\\\\file\"");
     }
 
     @Test
@@ -108,14 +126,14 @@ class ExecutionDataFormatterTest {
         );
 
         assertThat(formatter.format("request", wrapper))
-                .contains("request=[OMITTED]")
+                .contains("request: [OMITTED]")
                 .doesNotContain("123456");
     }
 
     @Test
     void shouldIgnoreStaticFields() {
         assertThat(formatter.format("request", new StaticFieldRequest()))
-                .contains("name=\"Diogo\"")
+                .contains("name: \"Diogo\"")
                 .doesNotContain("CONSTANT");
     }
 
@@ -131,22 +149,18 @@ class ExecutionDataFormatterTest {
         };
 
         assertThat(formatter.format("request", request))
-                .contains("reference=[OMITTED]")
+                .contains("reference: [OMITTED]")
                 .doesNotContain("this$0");
     }
 
     @Test
     void shouldFormatPrimitiveFields() {
-        var request = new PrimitiveRequest(
-                100,
-                true,
-                Status.ACTIVE
-        );
+        var request = new PrimitiveRequest(100, true, Status.ACTIVE);
 
         assertThat(formatter.format("request", request))
-                .contains("amount=100")
-                .contains("active=true")
-                .contains("status=ACTIVE");
+                .contains("amount: 100")
+                .contains("active: true")
+                .contains("status: ACTIVE");
     }
 
     @Test
@@ -154,18 +168,15 @@ class ExecutionDataFormatterTest {
         var request = new FailingRequest();
 
         assertThat(formatter.format("request", request))
-                .contains("status=[OMITTED]");
+                .contains("status: [OMITTED]");
     }
 
     @Test
     void shouldSkipInaccessibleFields() {
-        var secretKey = new SecretKeySpec(
-                new byte[]{1, 2, 3, 4},
-                "AES"
-        );
+        var secretKey = new SecretKeySpec(new byte[]{1, 2, 3, 4}, "AES");
 
         assertThat(formatter.format("value", secretKey))
-                .isEqualTo("SecretKeySpec()");
+                .isEqualTo("SecretKeySpec {}");
     }
 
     private enum Status {

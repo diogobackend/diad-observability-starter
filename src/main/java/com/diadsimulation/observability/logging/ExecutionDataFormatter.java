@@ -28,7 +28,11 @@ public final class ExecutionDataFormatter {
         }
 
         if (value instanceof CharSequence text) {
-            return "\"" + messageMasker.mask(text.toString()) + "\"";
+            return "\"" + messageMasker.mask(text.toString())
+                    .replace("\\", "\\\\")
+                    .replace("\"", "\\\"")
+                    .replace("\r", "\\r")
+                    .replace("\n", "\\n") + "\"";
         }
 
         return formatObject(value);
@@ -44,8 +48,8 @@ public final class ExecutionDataFormatter {
 
         var fields = new StringJoiner(
                 ", ",
-                type.getSimpleName() + "(",
-                ")"
+                type.getSimpleName() + " {",
+                "}"
         );
 
         for (var field : type.getDeclaredFields()) {
@@ -66,9 +70,9 @@ public final class ExecutionDataFormatter {
                         ? MASKED_VALUE
                         : formatField(fieldName, fieldValue);
 
-                fields.add(fieldName + "=" + formatted);
+                fields.add(fieldName + ": " + formatted);
             } catch (IllegalAccessException | RuntimeException exception) {
-                fields.add(field.getName() + "=[OMITTED]");
+                fields.add(field.getName() + ": [OMITTED]");
             }
         }
 
