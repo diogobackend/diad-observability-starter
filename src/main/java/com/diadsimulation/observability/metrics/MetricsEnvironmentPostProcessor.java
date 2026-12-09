@@ -21,6 +21,9 @@ public final class MetricsEnvironmentPostProcessor implements EnvironmentPostPro
     private static final String APPLICATION_TAG = "management.metrics.tags.application";
     private static final String APPLICATION_NAME = "${spring.application.name:diad-application}";
 
+    private static final String HTTP_PERCENTILES_HISTOGRAM =
+            "management.metrics.distribution.percentiles-histogram.http.server.requests";
+
     @Override
     public void postProcessEnvironment(
             ConfigurableEnvironment environment,
@@ -31,6 +34,7 @@ public final class MetricsEnvironmentPostProcessor implements EnvironmentPostPro
         if (isMetricsEnabled(environment)) {
             properties.put(PROMETHEUS_ENABLED, true);
             properties.put(APPLICATION_TAG, APPLICATION_NAME);
+            properties.put(HTTP_PERCENTILES_HISTOGRAM, true);
         } else {
             properties.put(DEFAULT_EXPORT_ENABLED, false);
             properties.put(PROMETHEUS_ENABLED, false);

@@ -17,6 +17,9 @@ class MetricsEnvironmentPostProcessorTest {
     private static final String APPLICATION_TAG = "management.metrics.tags.application";
     private static final String APPLICATION_NAME = "spring.application.name";
 
+    private static final String HTTP_PERCENTILES_HISTOGRAM =
+            "management.metrics.distribution.percentiles-histogram.http.server.requests";
+
     private static final String DEFAULT_APPLICATION = "diad-application";
     private static final String CUSTOM_APPLICATION = "diad-auth-service";
     private static final String CUSTOM_TAG = "custom-application";
@@ -119,6 +122,44 @@ class MetricsEnvironmentPostProcessorTest {
 
         assertThat(environment.getProperty(DEFAULT_EXPORT_ENABLED))
                 .isNull();
+    }
+
+    @Test
+    void shouldEnableHttpPercentilesHistogramByDefault() {
+        processEnvironment();
+
+        assertThat(environment.getProperty(HTTP_PERCENTILES_HISTOGRAM, Boolean.class))
+                .isTrue();
+    }
+
+    @Test
+    void shouldNotConfigureHttpHistogramWhenMetricsAreDisabled() {
+        environment.setProperty(METRICS_ENABLED, "false");
+
+        processEnvironment();
+
+        assertThat(environment.getProperty(HTTP_PERCENTILES_HISTOGRAM))
+                .isNull();
+    }
+
+    @Test
+    void shouldNotConfigureHttpHistogramWhenObservabilityIsDisabled() {
+        environment.setProperty(OBSERVABILITY_ENABLED, "false");
+
+        processEnvironment();
+
+        assertThat(environment.getProperty(HTTP_PERCENTILES_HISTOGRAM))
+                .isNull();
+    }
+
+    @Test
+    void shouldPreserveExplicitHttpHistogramConfiguration() {
+        environment.setProperty(HTTP_PERCENTILES_HISTOGRAM, "false");
+
+        processEnvironment();
+
+        assertThat(environment.getProperty(HTTP_PERCENTILES_HISTOGRAM, Boolean.class))
+                .isFalse();
     }
 
     @Test
