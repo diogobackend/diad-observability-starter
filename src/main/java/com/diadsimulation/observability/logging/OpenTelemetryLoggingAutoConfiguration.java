@@ -7,7 +7,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 
 @AutoConfiguration(afterName =
-        "org.springframework.boot.opentelemetry.autoconfigure.OpenTelemetryAutoConfiguration")
+        "org.springframework.boot.opentelemetry.autoconfigure.OpenTelemetrySdkAutoConfiguration")
 @ConditionalOnBean(OpenTelemetry.class)
 @ConditionalOnProperty(
         prefix = "diad.observability",
