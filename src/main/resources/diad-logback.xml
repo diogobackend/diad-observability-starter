@@ -13,8 +13,13 @@
         </encoder>
     </appender>
 
+    <appender
+            name="OPENTELEMETRY"
+            class="com.diadsimulation.observability.logging.OpenTelemetryLogAppender"/>
+
     <root level="INFO">
         <appender-ref ref="CONSOLE"/>
+        <appender-ref ref="OPENTELEMETRY"/>
     </root>
 
 </configuration>
